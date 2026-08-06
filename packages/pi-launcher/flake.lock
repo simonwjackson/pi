@@ -123,11 +123,11 @@
         "systems": "systems_2"
       },
       "locked": {
-        "lastModified": 1784240453,
-        "narHash": "sha256-2lzUIQmuII9ArYPnalw7r7KZncx1Rd9BAs03Rrbfh3k=",
+        "lastModified": 1786017402,
+        "narHash": "sha256-7x/wIB0coM4Kxu4k34uQ56Ag8eFpPh6TUrrVh35eW3M=",
         "owner": "lukasl-dev",
         "repo": "pi.nix",
-        "rev": "c7c239531726a0239eb0cdd387d2a2becdbf1b52",
+        "rev": "d612f8a3cf8d36f28d5d1126444f77e1c855d577",
         "type": "github"
       },
       "original": {
