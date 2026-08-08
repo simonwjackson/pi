@@ -12,14 +12,14 @@
       let
         pkgs = import nixpkgs { inherit system; };
         piExe = pkgs.lib.getExe pi.packages.${system}.default;
-        # Wrap pi so every session carries the Playwright-on-Nix env regardless
-        # of cwd. Version-independent: point Playwright at a pinned Nix Chromium
-        # via PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH instead of coupling to
-        # playwright-driver's version. Chromium is a runtime input, so the
-        # profile keeps it as a GC root.
+        # Wrap pi so every session carries the Playwright-on-Nix env and the
+        # same core toolchain expected by managed processes, regardless of cwd.
+        # Version-independent: point Playwright at a pinned Nix Chromium via
+        # PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH instead of coupling to
+        # playwright-driver's version. Runtime inputs remain profile GC roots.
         launcher = pkgs.writeShellApplication {
           name = "pi";
-          runtimeInputs = [ pkgs.chromium ];
+          runtimeInputs = with pkgs; [ chromium nodejs_22 python3 git curl ];
           text = ''
             export PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=${pkgs.chromium}/bin/chromium
             export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
