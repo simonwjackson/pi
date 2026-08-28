@@ -1,8 +1,8 @@
 {
-  "lastChangelogVersion": "0.73.0",
-  "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-5.5",
-  "defaultThinkingLevel": "high",
+  "lastChangelogVersion": "0.84.0",
+  "defaultProvider": "cliproxyapi",
+  "defaultModel": "claude-opus-5",
+  "defaultThinkingLevel": "xhigh",
   "quietStartup": true,
   "collapseChangelog": true,
   "theme": "tokyo-night-dark",
@@ -12,15 +12,25 @@
     "keepRecentTokens": 20000
   },
   "enabledModels": [
-    "openai-codex/gpt-5.5",
-    "anthropic/claude-opus-4-7"
+    "cliproxyapi/claude-opus-5",
+    "cliproxyapi/claude-fable-5",
+    "cliproxyapi/gpt-5.6-sol",
+    "cliproxyapi/gemini-3.7-flash-high",
+    "cliproxyapi/gemini-3.1-flash-image"
   ],
-  "hideThinkingBlock": false,
+  "hideThinkingBlock": true,
   "steeringMode": "one-at-a-time",
   "packages": [
     "../packages/pi-thinking",
-    "../../code/github/simonwjackson/pi-software-engineering",
-    "../../code/github/simonwjackson/pi-web-search"
+    "https://github.com/simonwjackson/pi-bedrock-principals",
+    "npm:@juicesharp/rpiv-web-tools",
+    "../../code/github/simonwjackson/pi-youtube-transcript",
+    "../packages/pi-software-engineering",
+    "npm:@narumitw/pi-goal",
+    "npm:@khimaros/pi-webui",
+    "npm:@earendil-works/pi-tui",
+    "npm:@earendil-works/pi-ai",
+    "npm:@router-for-me/pi-cliproxyapi-provider@1.4.13"
   ],
   "npmCommand": [
     "env",
@@ -29,5 +39,21 @@
   ],
   "editorPaddingX": 1,
   "transport": "sse",
-  "enableSkillCommands": true
+  "enableSkillCommands": true,
+  "retry": {
+    "provider": {
+      "timeoutMs": 900000,
+      "maxRetryDelayMs": 60000,
+      "maxRetries": 2
+    }
+  },
+  "followUpMode": "one-at-a-time",
+  "markdown": {
+    "mermaid": "streaming"
+  },
+  "doubleEscapeAction": "tree",
+  "tuiMode": "fullscreen",
+  "warnings": {
+    "anthropicExtraUsage": false
+  }
 }

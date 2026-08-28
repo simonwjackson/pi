@@ -90,4 +90,5 @@ agent/**/*.env*
 # Local backups
 .backup-*/
 /packages/pi-thinking/node_modules
+/packages/pi-software-engineering/node_modules
 /packages/agent-browser/result
