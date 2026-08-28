@@ -31,7 +31,7 @@ These principles govern every phase. They are repeated at decision points becaus
 | 1 | Investigate | Reproduce the bug, trace the code path |
 | 2 | Root Cause | Form hypotheses with predictions for uncertain links, test them, **causal chain gate**, **Diagnosis Checkpoint**, smart escalation |
 | 3 | Fix | Only after the Diagnosis Checkpoint and only if user chose to fix. Test-first fix with workspace safety checks |
-| 4 | Handoff | Structured summary, then prompt the user for the next action |
+| 4 | Handoff | Delta summary when a fix ran, then prompt the user for the next action |
 
 All phases self-size — a simple bug flows through them in seconds, a complex bug spends more time in each naturally. No complexity classification, no phase skipping.
 
@@ -130,14 +130,23 @@ Required format:
 
 ```md
 ## Debug Diagnosis
-**Symptom**: [Observed broken behavior]
-**Root Cause**: [Where valid state first becomes invalid, with file:line references]
-**Causal Chain**: [Trigger → intermediate steps → observed symptom, with no gaps]
-**Evidence**: [Reproduction, logs, code reads, tests, or predictions that confirmed the chain]
-**Proposed Fix**: [What will change and which files are expected to change]
-**Tests to Add/Update**: [Specific test file, test case description, and assertion]
-**Should Existing Tests Have Caught This?**: [Yes/no and why]
-**Confidence**: [High/Medium/Low]
+
+[Verdict first, one or two sentences: what is broken, the root cause, and the fix direction. A reader who stops here can act. Do not restate the bug report.]
+
+**Root cause**: [Where valid state first becomes invalid. File refs go at the end of the line, as `path/file.ts:42`.]
+
+**Causal chain**:
+1. [Trigger.]
+2. [One hop per line, file:line at the end of the line, no gaps.]
+3. [Observed symptom.]
+
+**Evidence**: [What confirmed the chain: reproduction, logs, code reads, tests, predictions. With three or more items, use a two-column table: claim, then the evidence for it.]
+
+**Proposed fix**: [What will change and which files.]
+
+**Tests**: [Test file, case, and assertion to add or update. State whether existing tests should have caught this, and why.]
+
+**Confidence**: [High, Medium, or Low. When not High, name what would raise it.]
 ```
 
 Then offer next steps.
@@ -147,7 +156,7 @@ Use the platform's blocking question tool (`AskUserQuestion` in Claude Code, `re
 Options to offer:
 
 1. **Fix it now** — proceed to Phase 3
-2. **Diagnosis only — I'll take it from here** — skip the fix, proceed to Phase 4's summary, and end the skill
+2. **Diagnosis only — I'll take it from here** — skip the fix and end the skill. The diagnosis block is the deliverable
 3. **Rethink the design** (`/se-brainstorm`) — only when the root cause reveals a design problem (see below)
 
 Do not assume the user wants action right now. The test recommendations are part of the diagnosis regardless of which path is chosen.
@@ -185,7 +194,7 @@ Present the diagnosis to the user before proceeding.
 
 **Entry gate:** Before editing, confirm the `Debug Diagnosis` block was already shown and the user chose **Fix it now**. If not, return to Phase 2's Diagnosis Checkpoint. Do not treat the original bug report or a general "fix this" prompt as permission to skip the checkpoint.
 
-If the user chose "Diagnosis only" at the end of Phase 2, skip this phase and go straight to Phase 4 for the summary — the skill's job was the diagnosis. If they chose "Rethink the design", control has transferred to `/se-brainstorm` and this skill ends.
+If the user chose "Diagnosis only" at the end of Phase 2, skip this phase and end the skill — the diagnosis block was the deliverable, and Phase 4 does not repeat it. If they chose "Rethink the design", control has transferred to `/se-brainstorm` and this skill ends.
 
 **Workspace check:** Before editing files:
 
@@ -210,21 +219,26 @@ Analyze how this was introduced and what allowed it to survive. Note any systemi
 
 ### Phase 4: Handoff
 
-**Structured summary** — always write this first:
+**If Phase 3 was skipped** (user chose "Diagnosis only" in Phase 2), end the skill with no further output — the `Debug Diagnosis` block is the handoff. Do not repeat it as a summary and do not prompt.
+
+**If Phase 3 ran**, write a delta summary first. It reports what happened after the diagnosis. It does not restate the diagnosis:
 
 ```
 ## Debug Summary
-**Problem**: [What was broken]
-**Root Cause**: [Full causal chain, with file:line references]
-**Recommended Tests**: [Tests to add/modify to prevent recurrence, with specific file and assertion guidance]
-**Fix**: [What was changed — or "diagnosis only" if Phase 3 was skipped]
-**Prevention**: [Test coverage added; defense-in-depth if applicable]
-**Confidence**: [High/Medium/Low]
+[One line: what is fixed now.]
+
+**Changed**: [Each changed file on its own line, with the reason. Note any divergence from the proposed fix in the diagnosis.]
+
+**Verification**: [Each check and its result: failing test first, focused tests, broader suite, typecheck, lint. With three or more checks, use a two-column table: check, then result.]
+
+**Prevention**: [Regression tests added, plus defense-in-depth layers if any. Omit this field when there are none.]
+
+**Open items**: [Unrelated failures observed, follow-ups, unresolved questions. Omit this field when there are none.]
 ```
 
-**If Phase 3 was skipped** (user chose "Diagnosis only" in Phase 2), stop after the summary — the user already told you they were taking it from here. Do not prompt.
+If no `Debug Diagnosis` block exists earlier in the conversation (resumed session, or the checkpoint happened elsewhere), add **Root cause** and **Causal chain** fields from the Phase 2 format before **Changed**.
 
-**If Phase 3 ran**, ask the user what to do next. This skill does not create branches implicitly and does not assume commit-and-PR is safe just because the fix is complete.
+Then ask the user what to do next. This skill does not create branches implicitly and does not assume commit-and-PR is safe just because the fix is complete.
 
 #### Ask the user
 
