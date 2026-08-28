@@ -1,0 +1,86 @@
+{
+  "name": "@simonwjackson/pi-software-engineering",
+  "version": "0.1.0",
+  "description": "Software Engineering workflows, skills, and reviewer agents for the Pi coding agent.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/simonwjackson/pi-software-engineering.git"
+  },
+  "keywords": [
+    "pi-package",
+    "software-engineering",
+    "skills",
+    "agents",
+    "code-review",
+    "planning"
+  ],
+  "files": [
+    "README.md",
+    "LICENSE",
+    "agents",
+    "docs/gallery",
+    "extensions",
+    "prompts",
+    "skills",
+    "themes"
+  ],
+  "scripts": {
+    "test": "bun test tests/",
+    "check": "npm test && npm pack --dry-run"
+  },
+  "dependencies": {
+    "pi-ask-user": "latest",
+    "pi-subagents": "latest"
+  },
+  "bundledDependencies": [
+    "pi-ask-user",
+    "pi-subagents"
+  ],
+  "peerDependencies": {
+    "@mariozechner/pi-agent-core": "*",
+    "@mariozechner/pi-ai": "*",
+    "@mariozechner/pi-coding-agent": "*",
+    "@mariozechner/pi-tui": "*",
+    "@sinclair/typebox": "*"
+  },
+  "peerDependenciesMeta": {
+    "@mariozechner/pi-agent-core": {
+      "optional": true
+    },
+    "@mariozechner/pi-ai": {
+      "optional": true
+    },
+    "@mariozechner/pi-coding-agent": {
+      "optional": true
+    },
+    "@mariozechner/pi-tui": {
+      "optional": true
+    },
+    "@sinclair/typebox": {
+      "optional": true
+    }
+  },
+  "pi": {
+    "extensions": [
+      "./extensions/software-engineering.ts",
+      "./extensions/se-review.ts",
+      "./node_modules/pi-ask-user/index.ts",
+      "./node_modules/pi-subagents/src/extension/index.ts"
+    ],
+    "skills": [
+      "./skills",
+      "./node_modules/pi-ask-user/skills",
+      "./node_modules/pi-subagents/skills"
+    ],
+    "prompts": [
+      "./prompts",
+      "./node_modules/pi-subagents/prompts"
+    ],
+    "image": "https://raw.githubusercontent.com/simonwjackson/pi-software-engineering/main/docs/gallery/card.png",
+    "themes": [
+      "./themes"
+    ]
+  }
+}
