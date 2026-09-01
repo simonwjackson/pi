@@ -22,6 +22,7 @@ These principles govern every phase. They are repeated at decision points becaus
 3. **Predictions for uncertain links.** When the causal chain has uncertain or non-obvious links, form a prediction — something in a different code path or scenario that must also be true. If the prediction is wrong but a fix "works," you found a symptom, not the cause. When the chain is obvious (missing import, clear null reference), the chain explanation itself is sufficient.
 4. **One change at a time.** Test one hypothesis, change one thing. If you're changing multiple things to "see if it helps," stop — that is shotgun debugging.
 5. **When stuck, diagnose why — don't just try harder.**
+6. **Explain for the user, not for the code.** Every diagnosis, correction, and summary leads with a plain-language story that a product-literate reader can follow without opening a file. Short sentences, active voice, plain words. File:line detail supports the story; it never replaces it. If the user has to ask "help me understand the issue", this principle was violated.
 
 ## Execution Flow
 
@@ -124,7 +125,7 @@ Before forming a new hypothesis, review what has already been ruled out and why.
 
 #### Diagnosis Checkpoint — hard gate before fixing
 
-Once the root cause is confirmed, present a `Debug Diagnosis` block before any code edit. This is a hard gate: Phase 3 may not begin until the diagnosis block has been shown to the user and the user has chosen to fix. The phrase "fix it" or "fix this bug" in the original request does not waive this checkpoint.
+Once the root cause is confirmed, present a `Debug Diagnosis` block before any code edit. The block opens with a plain-language story of the bug, written for a reader who has not seen the code. The technical detail (file:line chain, evidence table) comes after the story, never instead of it. Write the whole block in ASD-STE100-style Simplified Technical English: short sentences, one idea per sentence, active voice, plain words, no jargon that the code itself does not force. If a sentence needs a code identifier, name it once and then refer to it by its role ("the audio element", "the launch preview"). This is a hard gate: Phase 3 may not begin until the diagnosis block has been shown to the user and the user has chosen to fix. The phrase "fix it" or "fix this bug" in the original request does not waive this checkpoint.
 
 Required format:
 
@@ -133,9 +134,16 @@ Required format:
 
 [Verdict first, one or two sentences: what is broken, the root cause, and the fix direction. A reader who stops here can act. Do not restate the bug report.]
 
+**What happens** (plain story, no file refs, no code identifiers):
+1. [The user's action or the trigger, in the user's terms.]
+2. [Each step as a short plain sentence: who does what, and what they pass on or fail to pass on. "The app loads the audio file. It does not tell the browser the track's name."]
+3. [The symptom the user sees, in the user's terms.]
+
+[The story must stand alone. Test: a reader who knows the product but not the codebase must understand the whole failure from this section only, without asking a follow-up question.]
+
 **Root cause**: [Where valid state first becomes invalid. File refs go at the end of the line, as `path/file.ts:42`.]
 
-**Causal chain**:
+**Causal chain** (technical version of the story above, for readers who want the code path):
 1. [Trigger.]
 2. [One hop per line, file:line at the end of the line, no gaps.]
 3. [Observed symptom.]
@@ -225,7 +233,7 @@ Analyze how this was introduced and what allowed it to survive. Note any systemi
 
 ```
 ## Debug Summary
-[One line: what is fixed now.]
+[One line, plain language: what is fixed now, in the user's terms.]
 
 **Changed**: [Each changed file on its own line, with the reason. Note any divergence from the proposed fix in the diagnosis.]
 
