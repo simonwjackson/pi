@@ -143,14 +143,20 @@ Required format:
 
 **Root cause**: [Where valid state first becomes invalid. File refs go at the end of the line, as `path/file.ts:42`.]
 
+**Proposed fix**: [What will change and which files.]
+
+**Confidence**: [High, Medium, or Low. When not High, name what would raise it.]
+
+[A horizontal rule (`---`) separates the decision summary above from the technical detail below.]
+
+---
+
 **Causal chain** (technical version of the story above, for readers who want the code path):
 1. [Trigger.]
 2. [One hop per line, file:line at the end of the line, no gaps.]
 3. [Observed symptom.]
 
 **Evidence**: [What confirmed the chain: reproduction, logs, code reads, tests, predictions. With three or more items, use a two-column table: claim, then the evidence for it.]
-
-**Proposed fix**: [What will change and which files.]
 
 **Tests**: [Test file, case, and assertion to add or update. State whether existing tests should have caught this, and why.]
 
