@@ -4,7 +4,7 @@
  * Escape in editor returns to options, Escape in options cancels
  */
 
-import type { ExtensionAPI } from "@mariozechner/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@mariozechner/pi-coding-agent";
 import { Editor, type EditorTheme, Key, matchesKey, Text, truncateToWidth } from "@mariozechner/pi-tui";
 import { Type } from "@sinclair/typebox";
 
@@ -22,7 +22,8 @@ interface QuestionDetails {
 	wasCustom?: boolean;
 }
 
-// Options with labels and optional descriptions
+// Options with labels and optional descriptions.
+// Keep this schema narrow so the tool remains easy for models to call.
 const OptionSchema = Type.Object({
 	label: Type.String({ description: "Display label for the option" }),
 	description: Type.Optional(Type.String({ description: "Optional description shown below label" })),
@@ -32,6 +33,48 @@ const QuestionParams = Type.Object({
 	question: Type.String({ description: "The question to ask the user" }),
 	options: Type.Array(OptionSchema, { description: "Options for the user to choose from" }),
 });
+
+type QuestionAnswer = { answer: string; wasCustom: boolean; index?: number };
+
+/**
+ * Whether this host can draw a terminal component.
+ *
+ * `hasUI` used to answer this: SDK 0.57 documented it as "false in print/RPC
+ * mode". SDK 0.84 redefined it as "dialog-capable UI is available (true in TUI
+ * and RPC modes)", so a browser host now reports `true` while having no
+ * terminal at all. Newer hosts state the mode outright; older ones have no
+ * `mode` field, and there `hasUI` still means what it used to.
+ */
+function isTuiHost(ctx: ExtensionContext): boolean {
+	if ("mode" in ctx) return ctx.mode === "tui";
+	return ctx.hasUI;
+}
+
+/**
+ * Ask through the dialog primitives instead of drawing a terminal component.
+ *
+ * `ctx.ui.custom()` needs a TUI. Hosts without one (Forgerie's browser sessions
+ * run in `"rpc"` mode) resolve it with nothing, which is the same value a real
+ * cancel produces — so the tool reported a cancel the user never performed and
+ * never saw a question. `select` and `input` are implemented by every host,
+ * browser ones included, so this path actually reaches the user.
+ */
+async function askViaDialogs(
+	ui: ExtensionContext["ui"],
+	question: string,
+	allOptions: DisplayOption[],
+): Promise<QuestionAnswer | null> {
+	const labels = allOptions.map((o) => o.label);
+	const picked = await ui.select(question, labels);
+	if (picked === undefined) return null;
+	const index = labels.indexOf(picked);
+	const chosen = index >= 0 ? allOptions[index] : undefined;
+	if (!chosen) return null;
+	if (!chosen.isOther) return { answer: chosen.label, wasCustom: false, index: index + 1 };
+	const typed = await ui.input(question, "Type your answer...");
+	const trimmed = typed?.trim() ?? "";
+	return trimmed === "" ? null : { answer: trimmed, wasCustom: true };
+}
 
 export default function question(pi: ExtensionAPI) {
 	pi.registerTool({
@@ -61,7 +104,11 @@ export default function question(pi: ExtensionAPI) {
 
 			const allOptions: DisplayOption[] = [...params.options, { label: "Type something.", isOther: true }];
 
-			const result = await ctx.ui.custom<{ answer: string; wasCustom: boolean; index?: number } | null>(
+			// Only a TUI can draw the rich picker. Everywhere else the same question
+			// goes out as dialogs, so no host silently answers it on the user's behalf.
+			const result = !isTuiHost(ctx)
+				? await askViaDialogs(ctx.ui, params.question, allOptions)
+				: await ctx.ui.custom<{ answer: string; wasCustom: boolean; index?: number } | null>(
 				(tui, theme, _kb, done) => {
 					let optionIndex = 0;
 					let editMode = false;
