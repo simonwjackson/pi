@@ -36,6 +36,10 @@
 !agent/keybindings.json
 !agent/models.json
 
+# SE agent links resolve to the package inside this repository.
+!agent/agents/
+!agent/agents/se-*.md
+
 !agent/extensions/
 !agent/extensions/**/
 !agent/extensions/**/*.ts
