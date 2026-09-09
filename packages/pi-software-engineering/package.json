@@ -31,10 +31,12 @@
     "check": "npm test && npm pack --dry-run"
   },
   "dependencies": {
+    "jiti": "2.7.0",
     "pi-ask-user": "latest",
     "pi-subagents": "latest"
   },
   "bundledDependencies": [
+    "jiti",
     "pi-ask-user",
     "pi-subagents"
   ],

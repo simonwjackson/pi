@@ -14,6 +14,7 @@ This package includes:
 - SE reviewer/research subagents under `agents/`
 - selected engineering skills adapted from Matt Pocock's `skills` project
 - `pi-subagents` as a bundled dependency from https://github.com/nicobailon/pi-subagents
+- `jiti` as the bundled TypeScript runner for background subagents; no global installation is required
 - a small extension that exposes packaged SE agents to `pi-subagents` through managed symlinks in `~/.pi/agent/agents`
 - an `se-review` extension that registers the `se_review_finding` tool for structured review-finding emission
 - session-log-backed SE state (`se:phase`, `se:worktree`, `se:test-state`, `se:review-finding`, `se:backlog`, ...) so runtime state survives `/compact`, `/fork`, and worktree changes
