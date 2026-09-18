@@ -1,0 +1,21 @@
+{
+  "name": "pi-bedrock-principals",
+  "version": "0.1.0",
+  "description": "Cross-project engineering principles auto-loaded into agent context at session start.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/simonwjackson/pi-bedrock-principals.git"
+  },
+  "keywords": [
+    "pi-package"
+  ],
+  "peerDependencies": {
+    "@mariozechner/pi-coding-agent": "*"
+  },
+  "pi": {
+    "extensions": [
+      "./extensions"
+    ]
+  }
+}
