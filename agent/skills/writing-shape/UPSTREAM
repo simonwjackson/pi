@@ -1,5 +1,0 @@
-repo: https://github.com/mattpocock/skills
-path: skills/in-progress/writing-shape/
-commit: c55ee46073ed923f86ce59a5eb3b6d895095d1b7
-fetched: 2026-09-18
-note: Vendored verbatim. To refresh, diff against upstream at the path above and update commit SHA.
