@@ -21,8 +21,6 @@
   "steeringMode": "one-at-a-time",
   "packages": [
     "../packages/pi-bedrock-principals",
-    "../packages/pi-software-engineering/node_modules/pi-ask-user",
-    "../packages/pi-software-engineering/node_modules/pi-subagents",
     "npm:@juicesharp/rpiv-web-tools",
     "npm:@narumitw/pi-goal",
     "npm:@khimaros/pi-webui",
