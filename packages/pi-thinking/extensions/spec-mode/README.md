@@ -4,19 +4,17 @@ Read-only spec mode for safe code analysis.
 
 ## Features
 
-- **Read-only tools**: Restricts available tools to read, bash, grep, find, ls, questionnaire
+- **Read-only tools**: Restricts available tools to read, bash, grep, find, ls, question
 - **Bash allowlist**: Only read-only bash commands are allowed
 - **Spec extraction**: Extracts numbered steps from `Spec:` sections
 - **Progress tracking**: Widget shows completion status during execution
 - **[DONE:n] markers**: Explicit step completion tracking
 - **Session persistence**: State survives session resume
-- **Handoff auto-compaction**: `/spec-handoff` enables session-scoped auto-compaction for the new execution session only, triggering early at roughly 85% context usage
 
 ## Commands
 
 - `/spec` - If spec mode is off, enable it and begin spec generation from current session context; if it is on, toggle it off
 - `/spec <request>` - Enable spec mode (if needed) and run a spec request immediately
-- `/spec-handoff` - Execute the current spec in a new session
 - `/todos` - Show current spec progress
 - `Ctrl+Alt+P` - Toggle spec mode (shortcut)
 

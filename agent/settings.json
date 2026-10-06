@@ -1,7 +1,7 @@
 {
-  "lastChangelogVersion": "0.84.0",
+  "lastChangelogVersion": "0.87.1",
   "defaultProvider": "cliproxyapi",
-  "defaultModel": "claude-opus-5",
+  "defaultModel": "gpt-5.6-sol",
   "defaultThinkingLevel": "xhigh",
   "quietStartup": true,
   "collapseChangelog": true,
@@ -12,25 +12,26 @@
     "keepRecentTokens": 20000
   },
   "enabledModels": [
-    "cliproxyapi/claude-opus-5",
-    "cliproxyapi/claude-fable-5",
-    "cliproxyapi/gpt-5.6-sol",
-    "cliproxyapi/gemini-3.7-flash-high",
-    "cliproxyapi/gemini-3.1-flash-image"
+    "cliproxyapi/gemini-3.8-flash-high",
+    "cliproxyapi/deepseek-v4.1-flash",
+    "cliproxyapi/claude-opus-5-5",
+    "cliproxyapi/gpt-6.1-sol"
   ],
   "hideThinkingBlock": true,
   "steeringMode": "one-at-a-time",
   "packages": [
-    "../packages/pi-thinking",
-    "https://github.com/simonwjackson/pi-bedrock-principals",
+    "../packages/pi-bedrock-principals",
+    "../packages/pi-software-engineering/node_modules/pi-ask-user",
+    "../packages/pi-software-engineering/node_modules/pi-subagents",
     "npm:@juicesharp/rpiv-web-tools",
-    "../../code/github/simonwjackson/pi-youtube-transcript",
-    "../packages/pi-software-engineering",
     "npm:@narumitw/pi-goal",
     "npm:@khimaros/pi-webui",
     "npm:@earendil-works/pi-tui",
     "npm:@earendil-works/pi-ai",
-    "npm:@router-for-me/pi-cliproxyapi-provider@1.4.13"
+    "npm:@router-for-me/pi-cliproxyapi-provider@1.4.18",
+    "../../code/github/simonwjackson/pi-youtube-transcript",
+    "../../code/sandbox/ebay-seller",
+    "../../code/sandbox/pi-mobbin"
   ],
   "npmCommand": [
     "env",

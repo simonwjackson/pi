@@ -14,11 +14,11 @@
 
 import type { AgentMessage } from "@mariozechner/pi-agent-core";
 import type { AssistantMessage, TextContent } from "@mariozechner/pi-ai";
-import { SessionManager, type ExtensionAPI, type ExtensionCommandContext, type ExtensionContext } from "@mariozechner/pi-coding-agent";
+import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@mariozechner/pi-coding-agent";
 import { Key } from "@mariozechner/pi-tui";
 import { extractTodoItems, isSafeCommand, markCompletedSteps, type TodoItem } from "./utils.js";
 
-const SPEC_MODE_TOOLS = ["read", "bash", "grep", "find", "ls", "questionnaire", "web_search"];
+const SPEC_MODE_TOOLS = ["read", "bash", "grep", "find", "ls", "question", "web_search"];
 const FALLBACK_NORMAL_BUILTINS = ["read", "bash", "edit", "write", "web_search"];
 function fallbackNormalTools(pi: ExtensionAPI): string[] {
 	const registered = pi.getAllTools().map((tool) => tool.name);
@@ -27,16 +27,6 @@ function fallbackNormalTools(pi: ExtensionAPI): string[] {
 const FALLBACK_NORMAL_TOOLS = FALLBACK_NORMAL_BUILTINS;
 const EXCLUSIVE_MODALITY_EVENT = "modality:activated";
 const SPEC_MODALITY_ID = "spec-mode";
-const HANDOFF_AUTO_COMPACT_RESERVE_TOKENS = 16384;
-const HANDOFF_AUTO_COMPACT_PERCENT = 0.85;
-const HANDOFF_AUTO_COMPACT_INSTRUCTIONS = `Preserve the handed-off spec context, including:
-- the original request
-- the spec output and rationale
-- the extracted tasks / remaining steps
-- implementation progress and decisions made so far
-- any blockers, open questions, or follow-up work
-
-Keep the summary actionable for continuing spec execution in this session.`;
 
 function isAssistantMessage(m: AgentMessage): m is AssistantMessage {
 	return m.role === "assistant" && Array.isArray(m.content);
@@ -58,11 +48,6 @@ function getMessageTextContent(message: AgentMessage): string {
 		.filter((block): block is TextContent => block.type === "text")
 		.map((block) => block.text)
 		.join("\n");
-}
-
-interface SpecContextSnapshot {
-	request?: string;
-	response?: string;
 }
 
 export interface SpecModeStartOptions {
@@ -90,64 +75,11 @@ export function getSpecModeController(pi: ExtensionAPI): SpecModeController | un
 	return specModeControllers.get(pi);
 }
 
-function getLatestSpecContext(messages: AgentMessage[]): SpecContextSnapshot | undefined {
-	for (let i = messages.length - 1; i >= 0; i--) {
-		const message = messages[i];
-		if (!isAssistantMessage(message)) continue;
-
-		const response = getTextContent(message).trim();
-		if (extractTodoItems(response).length === 0) continue;
-
-		let request: string | undefined;
-		for (let j = i - 1; j >= 0; j--) {
-			const previous = messages[j];
-			if (previous.role !== "user") continue;
-
-			const text = getMessageTextContent(previous).trim();
-			if (text) {
-				request = text;
-				break;
-			}
-		}
-
-		return { request, response };
-	}
-
-	return undefined;
-}
-
-function getLatestCustomEntryIndex(entries: Array<{ type: string; customType?: string }>, customTypes: string[]): number {
-	for (let i = entries.length - 1; i >= 0; i--) {
-		const entry = entries[i];
-		if (entry.type === "custom" && entry.customType && customTypes.includes(entry.customType)) {
-			return i;
-		}
-	}
-
-	return -1;
-}
-
-function shouldAutoStartHandoffExecution(entries: Array<{ type: string; customType?: string }>): boolean {
-	const pendingIndex = getLatestCustomEntryIndex(entries, [
-		"spec-mode-handoff-pending-start",
-		"plan-mode-handoff-pending-start",
-	]);
-	if (pendingIndex === -1) return false;
-
-	const startedIndex = getLatestCustomEntryIndex(entries, [
-		"spec-mode-handoff-started",
-		"plan-mode-handoff-started",
-	]);
-	return startedIndex < pendingIndex;
-}
-
 export default function specModeExtension(pi: ExtensionAPI): void {
 	let latestContext: ExtensionContext | undefined;
 	let specModeEnabled = false;
 	let executionMode = false;
 	let todoItems: TodoItem[] = [];
-	let handoffAutoCompactionEnabled = false;
-	let handoffAutoCompactionInFlight = false;
 	let executionCompletedCountAtAgentStart = 0;
 	let normalModeTools: string[] | undefined;
 
@@ -248,8 +180,6 @@ export default function specModeExtension(pi: ExtensionAPI): void {
 		specModeEnabled = includeFlag && pi.getFlag("spec") === true;
 		executionMode = false;
 		todoItems = [];
-		handoffAutoCompactionEnabled = false;
-		handoffAutoCompactionInFlight = false;
 		executionCompletedCountAtAgentStart = 0;
 
 		const entries = ctx.sessionManager.getEntries();
@@ -266,15 +196,6 @@ export default function specModeExtension(pi: ExtensionAPI): void {
 			todoItems = specModeEntry.data.todos ?? todoItems;
 			executionMode = specModeEntry.data.executing ?? executionMode;
 		}
-
-		const autoCompactionEntry = entries
-			.filter(
-				(e: { type: string; customType?: string }) =>
-					e.type === "custom" &&
-					(e.customType === "spec-mode-auto-compaction" || e.customType === "plan-mode-auto-compaction"),
-			)
-			.pop() as { data?: { enabled?: boolean } } | undefined;
-		handoffAutoCompactionEnabled = autoCompactionEntry?.data?.enabled === true;
 
 		const isResume = specModeEntry !== undefined;
 		if (isResume && executionMode && todoItems.length > 0) {
@@ -302,32 +223,6 @@ export default function specModeExtension(pi: ExtensionAPI): void {
 		updateStatus(ctx);
 	}
 
-	function maybeAutoCompactHandoffSession(ctx: ExtensionContext): void {
-		if (!handoffAutoCompactionEnabled || handoffAutoCompactionInFlight) return;
-
-		const usage = ctx.getContextUsage();
-		if (!usage || usage.tokens === null) return;
-
-		const reserveThreshold = usage.contextWindow - HANDOFF_AUTO_COMPACT_RESERVE_TOKENS;
-		const earlyThreshold = Math.floor(usage.contextWindow * HANDOFF_AUTO_COMPACT_PERCENT);
-		const threshold = Math.min(reserveThreshold, earlyThreshold);
-		if (usage.tokens <= threshold) return;
-
-		handoffAutoCompactionInFlight = true;
-		ctx.ui.notify("Auto-compacting handoff session…", "info");
-		ctx.compact({
-			customInstructions: HANDOFF_AUTO_COMPACT_INSTRUCTIONS,
-			onComplete: () => {
-				handoffAutoCompactionInFlight = false;
-				ctx.ui.notify("Handoff session compaction completed.", "info");
-			},
-			onError: (error) => {
-				handoffAutoCompactionInFlight = false;
-				ctx.ui.notify(`Handoff session compaction failed: ${error.message}`, "error");
-			},
-		});
-	}
-
 	function startExecution(ctx: ExtensionContext, options?: { deliverAs?: "steer" | "followUp" }): void {
 		specModeEnabled = false;
 		executionMode = todoItems.length > 0;
@@ -345,13 +240,6 @@ export default function specModeExtension(pi: ExtensionAPI): void {
 			: "Execute the spec you just created.";
 
 		pi.sendUserMessage(execMessage, options?.deliverAs ? { deliverAs: options.deliverAs } : undefined);
-	}
-
-	function scheduleHandoffExecutionStart(ctx: ExtensionContext): void {
-		pi.appendEntry("spec-mode-handoff-started", {
-			startedAt: new Date().toISOString(),
-		});
-		setTimeout(() => startExecution(ctx), 0);
 	}
 
 	function beginSpecRequest(input: string, ctx: ExtensionCommandContext): void {
@@ -448,73 +336,6 @@ export default function specModeExtension(pi: ExtensionAPI): void {
 		},
 	});
 
-	pi.registerCommand("spec-handoff", {
-		description: "Execute the current spec in a new session",
-		handler: async (_args, ctx: ExtensionCommandContext) => {
-			if (todoItems.length === 0 && !specModeEnabled) {
-				ctx.ui.notify("No active spec to execute. Use /spec first.", "warning");
-				return;
-			}
-
-			const todosSnapshot = todoItems.map((item) => ({ ...item }));
-			const branchMessages = ctx.sessionManager
-				.getBranch()
-				.filter((entry): entry is { type: "message"; message: AgentMessage } => entry.type === "message")
-				.map((entry) => entry.message);
-			const specContext = getLatestSpecContext(branchMessages);
-			const parentSession = ctx.sessionManager.getSessionFile();
-			const handoffSession = SessionManager.create(
-				ctx.sessionManager.getCwd(),
-				ctx.sessionManager.getSessionDir(),
-			);
-
-			if (parentSession) {
-				handoffSession.newSession({ parentSession });
-			}
-
-			const sections = ["[SPEC HANDOFF FROM PARENT SESSION]"];
-
-			if (specContext?.request?.trim()) {
-				sections.push(`Original request:\n${specContext.request.trim()}`);
-			}
-
-			if (specContext?.response?.trim()) {
-				sections.push(`Spec output:\n${specContext.response.trim()}`);
-			}
-
-			if (todosSnapshot.length > 0) {
-				const specText = todosSnapshot.map((item) => `${item.step}. ${item.fullText ?? item.text}`).join("\n");
-				sections.push(`Extracted tasks:\n${specText}`);
-			}
-
-			handoffSession.appendCustomMessageEntry("spec-mode-handoff", sections.join("\n\n"), true, {
-				todos: todosSnapshot,
-				specContext,
-			});
-			handoffSession.appendCustomEntry("spec-mode", {
-				enabled: false,
-				todos: todosSnapshot,
-				executing: todosSnapshot.length > 0,
-			});
-			handoffSession.appendCustomEntry("spec-mode-auto-compaction", {
-				enabled: true,
-				reason: "handoff-session",
-			});
-			handoffSession.appendCustomEntry("spec-mode-handoff-pending-start", {
-				createdAt: new Date().toISOString(),
-			});
-
-			const handoffSessionFile = handoffSession.getSessionFile();
-			if (!handoffSessionFile) {
-				ctx.ui.notify("Failed to create handoff session.", "error");
-				return;
-			}
-
-			const result = await ctx.switchSession(handoffSessionFile);
-			if (result.cancelled) return;
-		},
-	});
-
 	pi.registerShortcut(Key.ctrlAlt("p"), {
 		description: "Toggle spec mode",
 		handler: async (ctx) => toggleSpecMode(ctx),
@@ -573,7 +394,7 @@ export default function specModeExtension(pi: ExtensionAPI): void {
 You are in spec mode - a read-only exploration mode for safe code analysis.
 
 Restrictions:
-- You can only use: read, bash, grep, find, ls, questionnaire
+- You can only use: read, bash, grep, find, ls, question
 - You CANNOT use: edit, write (file modifications are disabled)
 - Bash is restricted to an allowlist of read-only commands
 
@@ -585,7 +406,7 @@ Spec workflow expectations:
 - If a thinking memo and a brief differ, prefer the brief unless the user explicitly says otherwise.
 - If no brief exists, you may spec from the direct user request, but keep spec distinct from broad /think reasoning.
 
-Ask clarifying questions using the questionnaire tool.
+Ask one clarifying question at a time using the question tool.
 Use brave-search skill via bash for web research.
 
 CRITICAL: You MUST output your spec with a "Spec:" header on its own line followed by numbered steps.
@@ -638,8 +459,6 @@ Execution rules:
 			}
 			persistState();
 		}
-
-		maybeAutoCompactHandoffSession(ctx);
 	});
 
 	pi.on("agent_end", async (event, ctx) => {
@@ -702,19 +521,12 @@ Execution rules:
 
 		const choice = await ctx.ui.select("Spec mode - what next?", [
 			todoItems.length > 0 ? "Execute the spec (track progress)" : "Execute the spec",
-			"Execute in a new session",
 			"Stay in spec mode",
 			"Refine the spec",
 		]);
 
 		if (choice?.startsWith("Execute the spec")) {
 			startExecution(ctx, { deliverAs: "followUp" });
-		} else if (choice === "Execute in a new session") {
-			// newSession() is only available on ExtensionCommandContext (commands),
-			// not on the ExtensionContext we get here in agent_end.
-			// Pre-fill the command so the user's next Enter runs it.
-			ctx.ui.setEditorText("/spec-handoff");
-			ctx.ui.notify('Press Enter to run "/spec-handoff".', "info");
 		} else if (choice === "Refine the spec") {
 			const refinement = await ctx.ui.editor("Refine the spec:", "");
 			if (refinement?.trim()) {
@@ -734,11 +546,6 @@ Execution rules:
 	pi.on("session_start", async (_event, ctx) => {
 		captureNormalModeTools();
 		restoreSessionState(ctx, true);
-
-		const entries = ctx.sessionManager.getEntries() as Array<{ type: string; customType?: string }>;
-		if (shouldAutoStartHandoffExecution(entries)) {
-			scheduleHandoffExecutionStart(ctx);
-		}
 	});
 
 	pi.on("session_switch", async (_event, ctx) => {

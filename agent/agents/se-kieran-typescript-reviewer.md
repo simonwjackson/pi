@@ -1,1 +1,0 @@
-../../packages/pi-software-engineering/agents/se-kieran-typescript-reviewer.md
