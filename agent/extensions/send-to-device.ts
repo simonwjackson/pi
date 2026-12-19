@@ -4,7 +4,7 @@ import { Type } from "@sinclair/typebox";
 import { open, readdir, stat } from "node:fs/promises";
 import { extname, relative, resolve } from "node:path";
 
-const DEFAULT_TARGET = "simons-z-fold7";
+const DEFAULT_TARGET = "asama";
 const MAX_INFERRED_FILES = 200;
 const SEND_TIMEOUT_MS = 120_000;
 
@@ -469,8 +469,8 @@ export default function sendToDeviceExtension(pi: ExtensionAPI) {
 		name: "send_to_device",
 		label: "Send to Device",
 		description:
-			"Send files to a Tailscale device. Defaults to text files created/modified in the previous turn and target simons-z-fold7.",
-		promptSnippet: "Send files to a Tailscale device, defaulting to previous-turn text docs and simons-z-fold7.",
+			"Send files to a Tailscale device. Defaults to text files created/modified in the previous turn and target asama.",
+		promptSnippet: "Send files to a Tailscale device, defaulting to previous-turn text docs and asama.",
 		promptGuidelines: [
 			"Use this tool when the user asks to send files to a phone/device over Tailscale.",
 			`Default target is ${DEFAULT_TARGET} unless user provides another device.`,

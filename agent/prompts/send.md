@@ -5,15 +5,15 @@ Execute a send-to-device workflow.
 
 Defaults:
 - Files: Markdown documents (`.md`, `.mdx`, `.markdown`) created **or modified** in the last turn.
-- Target device: `simons-z-fold7` (phone).
+- Target device: `asama` (phone).
 
 Argument handling (`$ARGUMENTS`):
 - If explicit file path(s) are provided, send those instead of last-turn inference.
-- If a target device is provided, use it instead of `simons-z-fold7`.
+- If a target device is provided, use it instead of `asama`.
 - If arguments are ambiguous, ask one concise clarifying question.
 
 Rules:
-1. Determine target device from args; otherwise use `simons-z-fold7`.
+1. Determine target device from args; otherwise use `asama`.
 2. Determine files:
    - Prefer explicit paths from args.
    - Otherwise infer Markdown files (`.md`, `.mdx`, `.markdown`) created or modified in the immediately previous turn.
