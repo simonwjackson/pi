@@ -4,7 +4,10 @@ import { Type } from "@sinclair/typebox";
 import { open, readdir, stat } from "node:fs/promises";
 import { extname, relative, resolve } from "node:path";
 
-const DEFAULT_TARGET = "asama";
+// No default target: Simon's phone, asama, has no Taildrop receiver (2026-12-19).
+const NO_TAILDROP_HINT =
+	"asama (Simon's phone) has no Taildrop. Copy files over SSH instead: scp them to root@asama:/home/simon/Pictures/<topic>/ and chown them to simon.";
+const NO_TAILDROP_HOSTS = new Set(["asama"]);
 const MAX_INFERRED_FILES = 200;
 const SEND_TIMEOUT_MS = 120_000;
 
@@ -83,7 +86,7 @@ const SendToDeviceParams = Type.Object({
 	),
 	target: Type.Optional(
 		Type.String({
-			description: `Target Tailscale device (default: ${DEFAULT_TARGET})`,
+			description: "Target Tailscale device with a Taildrop receiver. Required; there is no default. Not asama: it has no Taildrop.",
 		}),
 	),
 	includeNonText: Type.Optional(
@@ -314,7 +317,14 @@ async function executeSend(
 	signal?: AbortSignal,
 	onUpdate?: (update: { content: Array<{ type: "text"; text: string }> }) => void,
 ): Promise<ExecuteSendResult> {
-	const target = params.target?.trim() ? params.target.trim() : DEFAULT_TARGET;
+	const target = params.target?.trim() ?? "";
+	if (!target || NO_TAILDROP_HOSTS.has(target)) {
+		return {
+			content: [{ type: "text", text: (target ? "Not sent. " : "Not sent: no target given. ") + NO_TAILDROP_HINT }],
+			details: { target, source: "explicit", sent: [], missing: [], skippedNonText: [], failures: [] },
+			isError: true,
+		};
+	}
 	const includeNonText = params.includeNonText === true;
 
 	let absolutePaths = dedupeStrings(
@@ -469,11 +479,11 @@ export default function sendToDeviceExtension(pi: ExtensionAPI) {
 		name: "send_to_device",
 		label: "Send to Device",
 		description:
-			"Send files to a Tailscale device. Defaults to text files created/modified in the previous turn and target asama.",
-		promptSnippet: "Send files to a Tailscale device, defaulting to previous-turn text docs and asama.",
+			"Send files over Taildrop to a named Tailscale device (no default target). " + NO_TAILDROP_HINT,
+		promptSnippet: "Send files over Taildrop to a named device; not to asama, which has no Taildrop (copy over SSH to /home/simon/Pictures/<topic>/ instead).",
 		promptGuidelines: [
 			"Use this tool when the user asks to send files to a phone/device over Tailscale.",
-			`Default target is ${DEFAULT_TARGET} unless user provides another device.`,
+			"There is no default target. To send files to Simon, do not use this tool: " + NO_TAILDROP_HINT,
 			"If no files are provided, infer text documents modified in the immediately previous turn.",
 			"Only include non-text files when the user explicitly asks for them.",
 		],
@@ -484,7 +494,7 @@ export default function sendToDeviceExtension(pi: ExtensionAPI) {
 		},
 
 		renderCall(args: SendToDeviceParamsType, theme) {
-			const target = args.target?.trim() ? args.target.trim() : DEFAULT_TARGET;
+			const target = args.target?.trim() || "(no target)";
 			const files = args.files?.length ?? 0;
 			const mode = files > 0 ? `${files} explicit` : "inferred from previous turn";
 			const text =
@@ -504,7 +514,7 @@ export default function sendToDeviceExtension(pi: ExtensionAPI) {
 
 			const sentCount = details.sent?.length ?? 0;
 			const failureCount = details.failures?.length ?? 0;
-			const target = details.target ?? DEFAULT_TARGET;
+			const target = details.target || "(no target)";
 			const color = failureCount > 0 || sentCount === 0 ? "warning" : "success";
 			return new Text(theme.fg(color, `target=${target} sent=${sentCount} failed=${failureCount}`), 0, 0);
 		},
@@ -514,7 +524,7 @@ export default function sendToDeviceExtension(pi: ExtensionAPI) {
 		description: "Send files to a Tailscale device using the send_to_device tool logic",
 		handler: async (args, ctx) => {
 			const params = parseSendCommandArgs(args ?? "");
-			ctx.ui.setStatus("send", `Sending to ${params.target ?? DEFAULT_TARGET}...`);
+			ctx.ui.setStatus("send", `Sending to ${params.target ?? "(no target)"}...`);
 			try {
 				const result = await executeSend(pi, params, ctx, undefined, (update) => {
 					const text = update.content[0]?.text;
